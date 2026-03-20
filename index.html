@@ -3,105 +3,110 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Pizzas YA - Entregable 2</title>
+  <title>Pizzas YA - Proyecto Final</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css" />
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
   <header class="hero">
-    <div class="container">
+    <div class="contenedor">
       <h1>Pizzas YA</h1>
-      <p class="lead">
-        Elegí un producto, cantidad, modalidad de entrega y medio de pago.
-      </p>
-      <div class="cta">
-        <button class="btn" id="btn-iniciar" type="button">Iniciar pedido</button>
-      </div>
     </div>
   </header>
 
-  <main class="container">
-    <section class="card" id="menu">
-      <h2>Menú básico</h2>
-      <ul class="menu">
-        <li><span>Empanadas</span><span>$900</span></li>
-        <li><span>Pizza Napolitana</span><span>$9500</span></li>
-        <li><span>Pizza Fugazzetta</span><span>$9800</span></li>
-        <li><span>Pizza de Jamón y Morrones</span><span>$10500</span></li>
-        <li><span>Pizza Muzzarella</span><span>$8500</span></li>
-      </ul>
+  <main class="contenedor contenedor-principal">
+    <section class="panel panel-catalogo">
+      <div class="titulo-seccion">
+        <div>
+          <p class="eyebrow">Paso 1</p>
+          <h2>Catalogo</h2>
+        </div>
+        <p id="estado-carga" class="texto-secundario">Cargando productos...</p>
+      </div>
+      <div id="contenedor-productos" class="grilla-productos"></div>
     </section>
 
-    <section class="card hidden" id="seccion-pedido">
-      <h2>Pedido</h2>
-      <form id="form-pedido">
-        <label for="select-producto">Producto</label>
-        <select id="select-producto"></select>
+    <section class="panel panel-lateral">
+      <div class="bloque">
+        <div class="titulo-seccion">
+          <div>
+            <p class="eyebrow">Paso 2</p>
+            <h2>Carrito</h2>
+          </div>
+          <button id="btn-vaciar" class="btn btn-secundario" type="button">Vaciar carrito</button>
+        </div>
 
-        <label for="input-cantidad">Cantidad</label>
-        <input type="number" id="input-cantidad" min="1" value="1" />
-
-        <label for="select-entrega">Entrega</label>
-        <select id="select-entrega">
-          <option value="delivery">Delivery $1500</option>
-          <option value="takeaway">Takeaway</option>
-        </select>
-
-        <label for="select-pago">Pago</label>
-        <select id="select-pago">
-          <option value="efectivo">Efectivo (20% descuento)</option>
-          <option value="santander">Santander (10% descuento)</option>
-          <option value="transferencia">Transferencia (sin descuento)</option>
-        </select>
-        <p id="info-opciones"></p>
-
-        <button class="btn" type="submit">Agregar al carrito</button>
-      </form>
-    </section>
-
-    <div id="mensaje" aria-live="polite"></div>
-
-    <section class="card">
-      <h2>Carrito</h2>
-      <ul id="lista-carrito"></ul>
-
-      <div class="totales">
-        <p>Subtotal: <span id="out-subtotal">$0</span></p>
-        <p>Envío: <span id="out-envio">$0</span></p>
-        <p>Descuento: <span id="out-descuento">$0</span></p>
-        <p class="total-final">Total final: <span id="out-total">$0</span></p>
+        <ul id="lista-carrito" class="lista-carrito"></ul>
       </div>
 
-      <div class="acciones-carrito">
-        <button class="btn btn-secundario" id="btn-vaciar" type="button">Vaciar carrito</button>
-        <button class="btn" id="btn-confirmar" type="button">Confirmar pedido</button>
+      <div class="bloque">
+        <div class="titulo-seccion">
+          <div>
+            <p class="eyebrow">Paso 3</p>
+            <h2>Checkout</h2>
+          </div>
+        </div>
+
+        <form id="form-checkout" class="formulario-checkout">
+          <label for="input-nombre">Nombre y apellido</label>
+          <input type="text" id="input-nombre" value="Juan Perez" />
+
+          <label for="input-telefono">Telefono</label>
+          <input type="tel" id="input-telefono" value="11 5555 5555" />
+
+          <label for="input-direccion">Direccion</label>
+          <input type="text" id="input-direccion" value="Av. Corrientes 1234" />
+
+          <label for="select-entrega">Forma de entrega</label>
+          <select id="select-entrega">
+            <option value="delivery">Delivery (+$2.000)</option>
+            <option value="retiro">Retiro en el local</option>
+          </select>
+
+          <label for="select-pago">Medio de pago</label>
+          <select id="select-pago">
+            <option value="efectivo">Efectivo (15% descuento)</option>
+            <option value="transferencia">Transferencia (10% descuento)</option>
+            <option value="tarjeta">Tarjeta (sin descuento)</option>
+          </select>
+        </form>
+      </div>
+
+      <div class="bloque">
+        <div class="titulo-seccion">
+          <div>
+            <p class="eyebrow">Paso 4</p>
+            <h2>Totales</h2>
+          </div>
+        </div>
+
+        <div class="totales">
+          <p>Subtotal <span id="out-subtotal">$0</span></p>
+          <p>Envio <span id="out-envio">$0</span></p>
+          <p>Descuento <span id="out-descuento">$0</span></p>
+          <p class="total-final">Total final <span id="out-total">$0</span></p>
+        </div>
+
+        <button id="btn-finalizar" class="btn btn-principal btn-finalizar" type="button">Finalizar compra</button>
       </div>
     </section>
 
-    <section class="card">
-      <div class="two-col">
+    <section class="panel panel-resumen">
+      <div class="titulo-seccion">
         <div>
-          <span class="tag">Opciones</span>
-          <h2>Modalidad de entrega</h2>
-          <p>Delivery o Take Away.</p>
-          <h2>Formas de pago</h2>
-          <p>
-            Efectivo (20% descuento)
-            Tarjeta Santander Río (10% descuento)
-            Transferencia
-          </p>
+          <p class="eyebrow">Paso 5</p>
+          <h2>Resumen final</h2>
         </div>
-        <div>
-          <span class="tag">Lugar para pedir</span>
-          <h2>Contacto</h2>
-          <p><strong>Pedidos:</strong> WhatsApp 11 0000 0000</p>
-          <p><strong>Teléfono:</strong> 0800 000 000</p>
-          <p><strong>Dirección:</strong> Calle Principal 123, Ciudad</p>
-          <p><strong>Horario:</strong> 19:00 a 00:30</p>
-        </div>
+      </div>
+      <div id="resumen-final" class="resumen-final">
+        <p>Cuando confirmes la compra, aca vas a ver el detalle del pedido.</p>
       </div>
     </section>
   </main>
 
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="https://cdn.jsdelivr.net/npm/toastify-js"></script>
   <script defer src="js/app.js"></script>
 </body>
 </html>

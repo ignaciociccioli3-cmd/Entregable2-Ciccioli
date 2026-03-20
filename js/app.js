@@ -1,454 +1,549 @@
-// Entregable 2 - Simulador de pedido con DOM y eventos
+const URL_PRODUCTOS = "db/productos.json";
+const STORAGE_CARRITO = "carritoPizzeriaFinal";
+const STORAGE_CHECKOUT = "checkoutPizzeriaFinal";
+const COSTO_ENVIO = 2000;
 
-const productos = [
-  { id: 1, nombre: "Empanadas", precio: 900 },
-  { id: 2, nombre: "Pizza Napolitana", precio: 9500 },
-  { id: 3, nombre: "Pizza Fugazzetta", precio: 9800 },
-  { id: 4, nombre: "Pizza de Jamon y Morrones", precio: 10500 },
-  { id: 5, nombre: "Pizza Muzzarella", precio: 8500 }
-];
+const DESCUENTOS = {
+  efectivo: 0.15,
+  transferencia: 0.1,
+  tarjeta: 0
+};
 
-const STORAGE_KEY = "carritoPizzeria";
-const CONFIG_STORAGE_KEY = "configPedidoPizzeria";
-const COSTO_ENVIO = 1500;
+const DATOS_INICIALES = {
+  nombre: "Juan Perez",
+  telefono: "11 5555 5555",
+  direccion: "Av. Corrientes 1234",
+  entrega: "delivery",
+  pago: "efectivo"
+};
 
-class ItemCarrito {
-  constructor(producto, cantidad) {
-    this.id = producto.id;
-    this.nombre = producto.nombre;
-    this.precioUnitario = producto.precio;
-    this.cantidad = cantidad;
-  }
-
-  subtotal() {
-    return this.precioUnitario * this.cantidad;
-  }
-}
-
+let productos = [];
 let carrito = [];
-let configuracionPedido = null;
+let datosCheckout = DATOS_INICIALES;
 
-const btnIniciar = document.getElementById("btn-iniciar");
-const seccionPedido = document.getElementById("seccion-pedido");
-const formPedido = document.getElementById("form-pedido");
-const selectProducto = document.getElementById("select-producto");
-const inputCantidad = document.getElementById("input-cantidad");
-const selectEntrega = document.getElementById("select-entrega");
-const selectPago = document.getElementById("select-pago");
-const infoOpciones = document.getElementById("info-opciones");
-const mensaje = document.getElementById("mensaje");
+const contenedorProductos = document.getElementById("contenedor-productos");
+const estadoCarga = document.getElementById("estado-carga");
 const listaCarrito = document.getElementById("lista-carrito");
 const outSubtotal = document.getElementById("out-subtotal");
 const outEnvio = document.getElementById("out-envio");
 const outDescuento = document.getElementById("out-descuento");
 const outTotal = document.getElementById("out-total");
 const btnVaciar = document.getElementById("btn-vaciar");
-const btnConfirmar = document.getElementById("btn-confirmar");
+const btnFinalizar = document.getElementById("btn-finalizar");
+const resumenFinal = document.getElementById("resumen-final");
+const formCheckout = document.getElementById("form-checkout");
+const inputNombre = document.getElementById("input-nombre");
+const inputTelefono = document.getElementById("input-telefono");
+const inputDireccion = document.getElementById("input-direccion");
+const selectEntrega = document.getElementById("select-entrega");
+const selectPago = document.getElementById("select-pago");
 
 function formatearMoneda(valor) {
   return "$" + valor.toLocaleString("es-AR");
 }
 
-function obtenerPorcentajeDescuento(pagoSeleccionado) {
-  if (pagoSeleccionado === "efectivo") {
-    return 0.2;
+function mostrarToast(texto, color) {
+  if (typeof Toastify !== "function") {
+    return;
   }
-  if (pagoSeleccionado === "santander") {
-    return 0.1;
-  }
-  return 0;
+
+  Toastify({
+    text: texto,
+    duration: 2200,
+    gravity: "top",
+    position: "right",
+    stopOnFocus: true,
+    style: {
+      background: color
+    }
+  }).showToast();
 }
 
-function obtenerTextoEntrega(entregaSeleccionada) {
-  return entregaSeleccionada === "delivery" ? "Delivery" : "Takeaway";
-}
+function recuperarCarrito() {
+  const carritoGuardado = localStorage.getItem(STORAGE_CARRITO);
 
-function obtenerTextoPago(pagoSeleccionado) {
-  if (pagoSeleccionado === "efectivo") {
-    return "Efectivo";
-  }
-  if (pagoSeleccionado === "santander") {
-    return "Santander";
-  }
-  return "Transferencia";
-}
-
-function obtenerTextoBeneficioPago(pagoSeleccionado) {
-  if (pagoSeleccionado === "efectivo") {
-    return "20% de descuento";
-  }
-  if (pagoSeleccionado === "santander") {
-    return "10% de descuento";
-  }
-  return "sin descuento";
-}
-
-function guardarCarritoEnStorage(carritoActual) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(carritoActual));
-}
-
-function cargarCarritoDesdeStorage() {
-  const contenido = localStorage.getItem(STORAGE_KEY);
-  if (!contenido) {
+  if (!carritoGuardado) {
     return [];
   }
 
   try {
-    const datos = JSON.parse(contenido);
+    const datos = JSON.parse(carritoGuardado);
+
     if (!Array.isArray(datos)) {
       return [];
     }
 
-    return datos.map((itemGuardado) => {
-      const producto = productos.find((p) => p.id === Number(itemGuardado.id));
+    const carritoRecuperado = [];
 
-      if (!producto) {
-        return new ItemCarrito(
-          {
-            id: Number(itemGuardado.id),
-            nombre: itemGuardado.nombre,
-            precio: Number(itemGuardado.precioUnitario)
-          },
-          Number(itemGuardado.cantidad)
-        );
+    for (let i = 0; i < datos.length; i++) {
+      const item = datos[i];
+
+      if (item && item.id && item.nombre && item.precio && item.cantidad) {
+        carritoRecuperado.push({
+          id: Number(item.id),
+          nombre: item.nombre,
+          precio: Number(item.precio),
+          cantidad: Number(item.cantidad)
+        });
       }
+    }
 
-      return new ItemCarrito(producto, Number(itemGuardado.cantidad));
-    });
+    return carritoRecuperado;
   } catch (error) {
     return [];
   }
 }
 
-function guardarConfiguracionEnStorage(configuracion) {
-  localStorage.setItem(CONFIG_STORAGE_KEY, JSON.stringify(configuracion));
+function guardarCarrito() {
+  localStorage.setItem(STORAGE_CARRITO, JSON.stringify(carrito));
 }
 
-function cargarConfiguracionDesdeStorage() {
-  const contenido = localStorage.getItem(CONFIG_STORAGE_KEY);
-  if (!contenido) {
-    return null;
+function recuperarCheckout() {
+  const checkoutGuardado = localStorage.getItem(STORAGE_CHECKOUT);
+
+  if (!checkoutGuardado) {
+    return {
+      nombre: DATOS_INICIALES.nombre,
+      telefono: DATOS_INICIALES.telefono,
+      direccion: DATOS_INICIALES.direccion,
+      entrega: DATOS_INICIALES.entrega,
+      pago: DATOS_INICIALES.pago
+    };
   }
 
   try {
-    const config = JSON.parse(contenido);
-    if (!config || typeof config !== "object") {
-      return null;
-    }
+    const datos = JSON.parse(checkoutGuardado);
+    const entregaGuardada =
+      datos.entrega === "delivery" || datos.entrega === "retiro"
+        ? datos.entrega
+        : DATOS_INICIALES.entrega;
+    const pagoGuardado =
+      datos.pago === "efectivo" || datos.pago === "transferencia" || datos.pago === "tarjeta"
+        ? datos.pago
+        : DATOS_INICIALES.pago;
 
-    const entregaValida = config.entrega === "delivery" || config.entrega === "takeaway";
-    const pagoValido =
-      config.pago === "efectivo" ||
-      config.pago === "santander" ||
-      config.pago === "transferencia";
-
-    if (!entregaValida || !pagoValido) {
-      return null;
-    }
-
-    return { entrega: config.entrega, pago: config.pago };
+    return {
+      nombre: datos.nombre || DATOS_INICIALES.nombre,
+      telefono: datos.telefono || DATOS_INICIALES.telefono,
+      direccion: datos.direccion || DATOS_INICIALES.direccion,
+      entrega: entregaGuardada,
+      pago: pagoGuardado
+    };
   } catch (error) {
-    return null;
+    return {
+      nombre: DATOS_INICIALES.nombre,
+      telefono: DATOS_INICIALES.telefono,
+      direccion: DATOS_INICIALES.direccion,
+      entrega: DATOS_INICIALES.entrega,
+      pago: DATOS_INICIALES.pago
+    };
   }
 }
 
-function limpiarConfiguracionStorage() {
-  localStorage.removeItem(CONFIG_STORAGE_KEY);
+function guardarCheckout() {
+  localStorage.setItem(STORAGE_CHECKOUT, JSON.stringify(datosCheckout));
 }
 
-function mostrarMensaje(texto, tipo) {
-  mensaje.textContent = texto;
-  mensaje.classList.remove("ok", "error");
-
-  if (tipo === "ok") {
-    mensaje.classList.add("ok");
-  } else if (tipo === "error") {
-    mensaje.classList.add("error");
-  }
-}
-
-function renderSelectProductos(listaProductos) {
-  selectProducto.innerHTML = "";
-
-  listaProductos.forEach((producto) => {
-    const option = document.createElement("option");
-    option.value = producto.id;
-    option.textContent = producto.nombre + " - " + formatearMoneda(producto.precio);
-    selectProducto.appendChild(option);
-  });
-}
-
-function renderCarrito(carritoActual) {
-  listaCarrito.innerHTML = "";
-
-  if (carritoActual.length === 0) {
-    const liVacio = document.createElement("li");
-    liVacio.textContent = "Tu carrito esta vacio.";
-    listaCarrito.appendChild(liVacio);
-    return;
+function obtenerTextoPago() {
+  if (datosCheckout.pago === "efectivo") {
+    return "Efectivo";
   }
 
-  carritoActual.forEach((item) => {
-    const li = document.createElement("li");
-    li.className = "item-carrito";
-    li.innerHTML =
-      "<span>" +
-      item.nombre +
-      " | Cantidad: " +
-      item.cantidad +
-      " | Subtotal: " +
-      formatearMoneda(item.subtotal()) +
-      "</span>" +
-      '<button class="btn-quitar" data-id="' +
-      item.id +
-      '" type="button">Quitar</button>';
-
-    listaCarrito.appendChild(li);
-  });
-}
-
-function obtenerEntregaActiva() {
-  return configuracionPedido ? configuracionPedido.entrega : selectEntrega.value;
-}
-
-function obtenerPagoActivo() {
-  return configuracionPedido ? configuracionPedido.pago : selectPago.value;
-}
-
-function calcularDescuento(total, pagoSeleccionado) {
-  return total * obtenerPorcentajeDescuento(pagoSeleccionado);
-}
-
-function renderTotales(carritoActual) {
-  const entregaSeleccionada = obtenerEntregaActiva();
-  const pagoSeleccionado = obtenerPagoActivo();
-
-  const subtotal = carritoActual.reduce((acumulado, item) => acumulado + item.subtotal(), 0);
-  const envio = entregaSeleccionada === "delivery" && carritoActual.length > 0 ? COSTO_ENVIO : 0;
-  const totalSinDescuento = subtotal + envio;
-  const descuento = calcularDescuento(totalSinDescuento, pagoSeleccionado);
-  const totalFinal = totalSinDescuento - descuento;
-
-  outSubtotal.textContent = formatearMoneda(subtotal);
-  outEnvio.textContent = formatearMoneda(envio);
-  outDescuento.textContent = formatearMoneda(descuento);
-  outTotal.textContent = formatearMoneda(totalFinal);
-}
-
-function actualizarInfoOpciones() {
-  const entregaActiva = obtenerEntregaActiva();
-  const pagoActivo = obtenerPagoActivo();
-  const textoEntrega = obtenerTextoEntrega(entregaActiva);
-  const textoPago = obtenerTextoPago(pagoActivo);
-  const beneficio = obtenerTextoBeneficioPago(pagoActivo);
-
-  let texto = "Entrega: " + textoEntrega + ". Pago: " + textoPago + " (" + beneficio + ").";
-
-  if (carrito.length > 0) {
-    const subtotal = carrito.reduce((acumulado, item) => acumulado + item.subtotal(), 0);
-    const envio = entregaActiva === "delivery" ? COSTO_ENVIO : 0;
-    const descuento = calcularDescuento(subtotal + envio, pagoActivo);
-    texto += " Podes agregar distintos productos. Entrega y pago quedan fijos para todo el pedido. Descuento actual: " + formatearMoneda(descuento) + ".";
+  if (datosCheckout.pago === "transferencia") {
+    return "Transferencia";
   }
 
-  infoOpciones.textContent = texto;
+  return "Tarjeta";
 }
 
-function actualizarVistaCompleta() {
-  renderCarrito(carrito);
-  renderTotales(carrito);
-  actualizarInfoOpciones();
+function precargarFormulario() {
+  inputNombre.value = datosCheckout.nombre;
+  inputTelefono.value = datosCheckout.telefono;
+  inputDireccion.value = datosCheckout.direccion;
+  selectEntrega.value = datosCheckout.entrega;
+  selectPago.value = datosCheckout.pago;
 }
 
-function aplicarConfiguracionPedido(entregaSeleccionada, pagoSeleccionado) {
-  configuracionPedido = {
-    entrega: entregaSeleccionada,
-    pago: pagoSeleccionado
+function obtenerDatosFormulario() {
+  return {
+    nombre: inputNombre.value.trim(),
+    telefono: inputTelefono.value.trim(),
+    direccion: inputDireccion.value.trim(),
+    entrega: selectEntrega.value,
+    pago: selectPago.value
   };
-
-  selectEntrega.value = entregaSeleccionada;
-  selectPago.value = pagoSeleccionado;
-
-  guardarConfiguracionEnStorage(configuracionPedido);
 }
 
-function liberarConfiguracionPedido() {
-  configuracionPedido = null;
-  limpiarConfiguracionStorage();
+function sincronizarCarritoConCatalogo() {
+  const carritoActualizado = [];
+
+  for (let i = 0; i < carrito.length; i++) {
+    let productoActual = null;
+
+    for (let j = 0; j < productos.length; j++) {
+      if (productos[j].id === carrito[i].id) {
+        productoActual = productos[j];
+      }
+    }
+
+    if (productoActual) {
+      carritoActualizado.push({
+        id: productoActual.id,
+        nombre: productoActual.nombre,
+        precio: productoActual.precio,
+        cantidad: carrito[i].cantidad
+      });
+    }
+  }
+
+  carrito = carritoActualizado;
+  guardarCarrito();
 }
 
-function agregarAlCarrito(event) {
-  event.preventDefault();
+function renderProductos() {
+  contenedorProductos.innerHTML = "";
 
-  const idProducto = Number(selectProducto.value);
-  const cantidad = Number(inputCantidad.value);
-  const entregaSeleccionada = selectEntrega.value;
-  const pagoSeleccionado = selectPago.value;
+  for (let i = 0; i < productos.length; i++) {
+    const producto = productos[i];
+    const article = document.createElement("article");
 
-  const productoElegido = productos.find((producto) => producto.id === idProducto);
+    article.className = "tarjeta-producto";
+    article.innerHTML = `
+      <h3>${producto.nombre}</h3>
+      <p class="tipo-producto">${producto.categoria}</p>
+      <p class="precio-producto">${formatearMoneda(producto.precio)}</p>
+      <div class="acciones-producto">
+        <input class="input-cantidad" type="number" min="1" value="1" />
+        <button class="btn btn-agregar" data-id="${producto.id}" type="button">Agregar al carrito</button>
+      </div>
+    `;
+
+    contenedorProductos.appendChild(article);
+  }
+}
+
+function cargarProductos() {
+  estadoCarga.textContent = "Cargando productos...";
+
+  fetch(URL_PRODUCTOS)
+    .then(function(response) {
+      if (!response.ok) {
+        throw new Error("No se pudo leer el archivo de productos.");
+      }
+
+      return response.json();
+    })
+    .then(function(data) {
+      productos = data;
+      sincronizarCarritoConCatalogo();
+      renderProductos();
+      renderCarrito();
+      actualizarTotales();
+    })
+    .catch(function() {
+      contenedorProductos.innerHTML =
+        '<p class="mensaje-vacio">No se pudieron cargar los productos.</p>';
+      estadoCarga.textContent = "Ocurrio un error al cargar el catalogo.";
+    })
+    .finally(function() {
+      if (productos.length > 0) {
+        estadoCarga.textContent = "";
+      }
+    });
+}
+
+function agregarAlCarrito(idProducto, cantidad) {
+  let productoElegido = null;
+
+  for (let i = 0; i < productos.length; i++) {
+    if (productos[i].id === idProducto) {
+      productoElegido = productos[i];
+    }
+  }
 
   if (!productoElegido) {
-    mostrarMensaje("Producto invalido.", "error");
     return;
   }
 
-  if (!Number.isInteger(cantidad) || cantidad < 1) {
-    mostrarMensaje("La cantidad debe ser un numero mayor o igual a 1.", "error");
-    return;
-  }
+  let itemExistente = null;
 
-  if (carrito.length === 0) {
-    aplicarConfiguracionPedido(entregaSeleccionada, pagoSeleccionado);
-  } else {
-    const entregaActiva = obtenerEntregaActiva();
-    const pagoActivo = obtenerPagoActivo();
-
-    if (entregaSeleccionada !== entregaActiva || pagoSeleccionado !== pagoActivo) {
-      selectEntrega.value = entregaActiva;
-      selectPago.value = pagoActivo;
-
-      mostrarMensaje(
-        "No podes mezclar opciones en un mismo pedido. Todo debe ser " +
-          obtenerTextoEntrega(entregaActiva) +
-          " y pago " +
-          obtenerTextoPago(pagoActivo) +
-          ".",
-        "error"
-      );
-      actualizarInfoOpciones();
-      return;
+  for (let i = 0; i < carrito.length; i++) {
+    if (carrito[i].id === idProducto) {
+      itemExistente = carrito[i];
     }
   }
-
-  const itemExistente = carrito.find((item) => item.id === idProducto);
 
   if (itemExistente) {
     itemExistente.cantidad += cantidad;
   } else {
-    carrito.push(new ItemCarrito(productoElegido, cantidad));
+    carrito.push({
+      id: productoElegido.id,
+      nombre: productoElegido.nombre,
+      precio: productoElegido.precio,
+      cantidad: cantidad
+    });
   }
 
-  guardarCarritoEnStorage(carrito);
-  actualizarVistaCompleta();
-
-  inputCantidad.value = 1;
-  mostrarMensaje(
-    "Producto agregado. Pedido fijo en " +
-      obtenerTextoEntrega(obtenerEntregaActiva()) +
-      " y pago " +
-      obtenerTextoPago(obtenerPagoActivo()) +
-      ". Podes seguir agregando otros productos.",
-    "ok"
-  );
+  guardarCarrito();
+  renderCarrito();
+  actualizarTotales();
+  mostrarToast("Producto agregado al carrito.", "linear-gradient(to right, #1d976c, #4caf50)");
 }
 
-function quitarDelCarrito(event) {
-  const botonQuitar = event.target.closest(".btn-quitar");
-  if (!botonQuitar) {
+function renderCarrito() {
+  listaCarrito.innerHTML = "";
+
+  if (carrito.length === 0) {
+    listaCarrito.innerHTML =
+      '<li class="item-carrito"><p class="mensaje-vacio">Todavia no agregaste productos.</p></li>';
     return;
   }
 
-  const idAQuitar = Number(botonQuitar.dataset.id);
-  carrito = carrito.filter((item) => item.id !== idAQuitar);
+  for (let i = 0; i < carrito.length; i++) {
+    const item = carrito[i];
+    const li = document.createElement("li");
+    const subtotalItem = item.precio * item.cantidad;
 
-  if (carrito.length === 0) {
-    liberarConfiguracionPedido();
+    li.className = "item-carrito";
+    li.innerHTML = `
+      <div>
+        <strong>${item.nombre}</strong>
+        <span>Cantidad: ${item.cantidad}</span>
+        <span>Subtotal: ${formatearMoneda(subtotalItem)}</span>
+      </div>
+      <button class="btn btn-eliminar" data-id="${item.id}" type="button">Eliminar</button>
+    `;
+
+    listaCarrito.appendChild(li);
   }
+}
 
-  guardarCarritoEnStorage(carrito);
-  actualizarVistaCompleta();
-  mostrarMensaje("Producto quitado del carrito.", "ok");
+function eliminarDelCarrito(idProducto) {
+  carrito = carrito.filter(function(item) {
+    return item.id !== idProducto;
+  });
+
+  guardarCarrito();
+  renderCarrito();
+  actualizarTotales();
+  mostrarToast("Producto eliminado del carrito.", "linear-gradient(to right, #b31217, #e52d27)");
 }
 
 function vaciarCarrito() {
   carrito = [];
-  liberarConfiguracionPedido();
-  guardarCarritoEnStorage(carrito);
-  actualizarVistaCompleta();
-  mostrarMensaje("Carrito vacio.", "ok");
+  guardarCarrito();
+  renderCarrito();
+  actualizarTotales();
+  mostrarToast("Carrito vaciado.", "linear-gradient(to right, #5f5f5f, #8a8a8a)");
 }
 
-function confirmarPedido() {
+function calcularTotal() {
+  let subtotal = 0;
+
+  for (let i = 0; i < carrito.length; i++) {
+    subtotal += carrito[i].precio * carrito[i].cantidad;
+  }
+
+  let envio = 0;
+
+  if (datosCheckout.entrega === "delivery" && subtotal > 0) {
+    envio = COSTO_ENVIO;
+  }
+
+  const descuento = subtotal * DESCUENTOS[datosCheckout.pago];
+  const total = subtotal + envio - descuento;
+
+  return {
+    subtotal: subtotal,
+    envio: envio,
+    descuento: descuento,
+    total: total
+  };
+}
+
+function actualizarTotales() {
+  const totales = calcularTotal();
+
+  outSubtotal.textContent = formatearMoneda(totales.subtotal);
+  outEnvio.textContent = formatearMoneda(totales.envio);
+  outDescuento.textContent = formatearMoneda(totales.descuento);
+  outTotal.textContent = formatearMoneda(totales.total);
+}
+
+function guardarDatosDelCheckout() {
+  datosCheckout = obtenerDatosFormulario();
+  guardarCheckout();
+  actualizarTotales();
+}
+
+function validarCheckout() {
+  const datos = obtenerDatosFormulario();
+
+  if (datos.nombre === "" || datos.telefono === "") {
+    if (typeof Swal === "object") {
+      Swal.fire({
+        icon: "warning",
+        title: "Completa los datos",
+        text: "Ingresa al menos nombre y telefono para continuar."
+      });
+    }
+
+    return false;
+  }
+
+  if (datos.entrega === "delivery" && datos.direccion === "") {
+    if (typeof Swal === "object") {
+      Swal.fire({
+        icon: "warning",
+        title: "Falta la direccion",
+        text: "Si elegis delivery, tenes que escribir una direccion."
+      });
+    }
+
+    return false;
+  }
+
+  return true;
+}
+
+function mostrarResumenCompra(totales) {
+  let detalleProductos = "";
+
+  for (let i = 0; i < carrito.length; i++) {
+    detalleProductos +=
+      "<li>" +
+      carrito[i].nombre +
+      " x" +
+      carrito[i].cantidad +
+      " - " +
+      formatearMoneda(carrito[i].precio * carrito[i].cantidad) +
+      "</li>";
+  }
+
+  const textoEntrega =
+    datosCheckout.entrega === "delivery" ? "Delivery" : "Retiro en el local";
+
+  resumenFinal.innerHTML = `
+    <h3>Compra realizada</h3>
+    <p><strong>Cliente:</strong> ${datosCheckout.nombre}</p>
+    <p><strong>Telefono:</strong> ${datosCheckout.telefono}</p>
+    <p><strong>Direccion:</strong> ${datosCheckout.direccion || "No informada"}</p>
+    <p><strong>Entrega:</strong> ${textoEntrega}</p>
+    <p><strong>Pago:</strong> ${obtenerTextoPago()}</p>
+    <p><strong>Total final:</strong> ${formatearMoneda(totales.total)}</p>
+    <ul>${detalleProductos}</ul>
+  `;
+}
+
+function finalizarCompra() {
   if (carrito.length === 0) {
-    mostrarMensaje("No hay productos en el carrito para confirmar.", "error");
+    if (typeof Swal === "object") {
+      Swal.fire({
+        icon: "info",
+        title: "Carrito vacio",
+        text: "Agrega productos antes de finalizar la compra."
+      });
+    }
+
     return;
   }
 
-  const entregaActiva = obtenerEntregaActiva();
-  const pagoActivo = obtenerPagoActivo();
-
-  const subtotal = carrito.reduce((acumulado, item) => acumulado + item.subtotal(), 0);
-  const envio = entregaActiva === "delivery" ? COSTO_ENVIO : 0;
-  const totalSinDescuento = subtotal + envio;
-  const descuento = calcularDescuento(totalSinDescuento, pagoActivo);
-  const totalFinal = totalSinDescuento - descuento;
-
-  const detalleProductos = carrito
-    .map((item) => item.nombre + " x" + item.cantidad)
-    .join(", ");
-
-  mostrarMensaje(
-    "Pedido confirmado: " +
-      detalleProductos +
-      ". Entrega: " +
-      obtenerTextoEntrega(entregaActiva) +
-      ". Pago: " +
-      obtenerTextoPago(pagoActivo) +
-      ". Descuento: " +
-      formatearMoneda(descuento) +
-      ". Total final: " +
-      formatearMoneda(totalFinal) +
-      ".",
-    "ok"
-  );
-
-  carrito = [];
-  liberarConfiguracionPedido();
-  guardarCarritoEnStorage(carrito);
-  actualizarVistaCompleta();
-}
-
-function iniciarPedido() {
-  seccionPedido.classList.remove("hidden");
-  mostrarMensaje("Comenza tu pedido. Elegi producto y agrega al carrito.", "ok");
-}
-
-function manejarCambioOpciones() {
-  if (carrito.length > 0 && configuracionPedido) {
-    selectEntrega.value = configuracionPedido.entrega;
-    selectPago.value = configuracionPedido.pago;
-    mostrarMensaje("Podes cambiar de producto, pero entrega y pago ya estan fijados para este pedido.", "error");
-    actualizarInfoOpciones();
+  if (!validarCheckout()) {
     return;
   }
 
-  renderTotales(carrito);
-  actualizarInfoOpciones();
+  datosCheckout = obtenerDatosFormulario();
+  guardarCheckout();
+
+  const totales = calcularTotal();
+
+  const confirmarCompra = typeof Swal === "object"
+    ? Swal.fire({
+        title: "Confirmar compra",
+        html: `Total final: <strong>${formatearMoneda(totales.total)}</strong>`,
+        icon: "question",
+        showCancelButton: true,
+        confirmButtonText: "Comprar",
+        cancelButtonText: "Seguir viendo"
+      })
+    : Promise.resolve({ isConfirmed: true });
+
+  confirmarCompra.then(function(result) {
+    if (!result.isConfirmed) {
+      return;
+    }
+
+    mostrarResumenCompra(totales);
+    carrito = [];
+    guardarCarrito();
+    renderCarrito();
+    actualizarTotales();
+
+    if (typeof Swal === "object") {
+      Swal.fire({
+        icon: "success",
+        title: "Compra realizada",
+        text: "Tu pedido fue registrado correctamente."
+      });
+    }
+  });
+}
+
+function manejarClickEnProductos(event) {
+  const botonAgregar = event.target.closest(".btn-agregar");
+
+  if (!botonAgregar) {
+    return;
+  }
+
+  const tarjeta = botonAgregar.closest(".tarjeta-producto");
+  const inputCantidad = tarjeta.querySelector(".input-cantidad");
+  const cantidad = Number(inputCantidad.value);
+  const idProducto = Number(botonAgregar.dataset.id);
+
+  if (!Number.isInteger(cantidad) || cantidad < 1) {
+    if (typeof Swal === "object") {
+      Swal.fire({
+        icon: "warning",
+        title: "Cantidad invalida",
+        text: "Ingresa una cantidad mayor o igual a 1."
+      });
+    }
+
+    inputCantidad.value = 1;
+    return;
+  }
+
+  agregarAlCarrito(idProducto, cantidad);
+  inputCantidad.value = 1;
+}
+
+function manejarClickEnCarrito(event) {
+  const botonEliminar = event.target.closest(".btn-eliminar");
+
+  if (!botonEliminar) {
+    return;
+  }
+
+  eliminarDelCarrito(Number(botonEliminar.dataset.id));
 }
 
 function iniciarApp() {
-  carrito = cargarCarritoDesdeStorage();
-  const configGuardada = cargarConfiguracionDesdeStorage();
+  carrito = recuperarCarrito();
+  datosCheckout = recuperarCheckout();
 
-  renderSelectProductos(productos);
+  precargarFormulario();
+  guardarCheckout();
+  renderCarrito();
+  actualizarTotales();
+  cargarProductos();
 
-  if (carrito.length > 0 && configGuardada) {
-    aplicarConfiguracionPedido(configGuardada.entrega, configGuardada.pago);
-  } else if (carrito.length > 0 && !configGuardada) {
-    aplicarConfiguracionPedido(selectEntrega.value, selectPago.value);
-  } else {
-    liberarConfiguracionPedido();
-  }
-
-  actualizarVistaCompleta();
-
-  btnIniciar.addEventListener("click", iniciarPedido);
-  formPedido.addEventListener("submit", agregarAlCarrito);
-  listaCarrito.addEventListener("click", quitarDelCarrito);
+  contenedorProductos.addEventListener("click", manejarClickEnProductos);
+  listaCarrito.addEventListener("click", manejarClickEnCarrito);
   btnVaciar.addEventListener("click", vaciarCarrito);
-  btnConfirmar.addEventListener("click", confirmarPedido);
-  selectEntrega.addEventListener("change", manejarCambioOpciones);
-  selectPago.addEventListener("change", manejarCambioOpciones);
+  btnFinalizar.addEventListener("click", finalizarCompra);
+  formCheckout.addEventListener("input", guardarDatosDelCheckout);
+  formCheckout.addEventListener("change", guardarDatosDelCheckout);
 }
 
 document.addEventListener("DOMContentLoaded", iniciarApp);

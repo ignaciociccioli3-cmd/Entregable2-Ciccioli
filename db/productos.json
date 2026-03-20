@@ -1,0 +1,38 @@
+[
+  {
+    "id": 1,
+    "nombre": "Pizza Muzzarella",
+    "precio": 8500,
+    "categoria": "Pizza clasica"
+  },
+  {
+    "id": 2,
+    "nombre": "Pizza Napolitana",
+    "precio": 9400,
+    "categoria": "Pizza clasica"
+  },
+  {
+    "id": 3,
+    "nombre": "Pizza Fugazzetta",
+    "precio": 9800,
+    "categoria": "Especial de la casa"
+  },
+  {
+    "id": 4,
+    "nombre": "Pizza Calabresa",
+    "precio": 10200,
+    "categoria": "Especial de la casa"
+  },
+  {
+    "id": 5,
+    "nombre": "Empanada",
+    "precio": 900,
+    "categoria": "Horno"
+  },
+  {
+    "id": 7,
+    "nombre": "Gaseosa 1.5L",
+    "precio": 2500,
+    "categoria": "Bebida"
+  }
+]
